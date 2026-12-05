@@ -1200,8 +1200,10 @@ def flat_line_test(
         data_max = np.max(window, 1)
         data_range = np.abs(data_max - data_min)
 
-        # find data ranges that are within threshold and flag them
-        test_results = np.ma.filled(data_range < tolerance, fill_value=False)
+        # find data ranges that are within threshold and flag them,
+        # requiring at least 2 valid observations in the window
+        valid_counts = np.sum(~np.ma.getmaskarray(window), axis=1)
+        test_results = np.ma.filled(data_range < tolerance, fill_value=False) & (valid_counts >= 2)
         # data points before end of first window should pass
         n_fill = min(len(inp), count)
         test_results = np.insert(test_results, 0, np.full((n_fill,), fill_value=False))

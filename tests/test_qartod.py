@@ -1804,6 +1804,19 @@ class QartodFlatLineTest(unittest.TestCase):
             )
             npt.assert_array_equal(result, expected)
 
+    def test_flat_line_mostly_missing_window(self):
+        arr = [1, None, None, None, 2, None, None, None, 3]
+        times = np.arange(len(arr))
+        expected = [1, 9, 9, 9, 1, 9, 9, 9, 1]
+        result = qartod.flat_line_test(
+            inp=arr,
+            tinp=times,
+            suspect_threshold=3,
+            fail_threshold=5,
+            tolerance=0.1,
+        )
+        npt.assert_array_equal(result, expected)
+
 
 class QartodAttenuatedSignalTest(unittest.TestCase):
     def _run_test(  # noqa: PLR0917
