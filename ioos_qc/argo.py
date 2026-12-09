@@ -187,7 +187,7 @@ def speed_test(
     # calculate speed in m/s
     speed = np.ma.zeros(tinp.size, dtype="float")
     speed[1:] = np.abs(
-        dist[1:] / np.diff(tinp).astype("timedelta64[s]").astype(float),
+        dist[1:] / (np.diff(tinp) / np.timedelta64(1, "s")),
     )
 
     with np.errstate(invalid="ignore"):
