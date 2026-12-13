@@ -378,6 +378,18 @@ def test_percentile_range_good(data, hi, lo, pad, expected):
     )
 
 
+def test_percentile_range_list_and_missing_input():
+    """Lists are documented input, and missing data must not crash the percentiles."""
+    flags = qartod.percentile_range_test([4.1, 4.0, 4.3, 4.5, 6.1, 6.2])
+    npt.assert_array_equal(flags.data, [1, 3, 1, 1, 1, 3])
+
+    flags = qartod.percentile_range_test(np.array([]))
+    assert flags.size == 0
+
+    flags = qartod.percentile_range_test(np.array([np.nan, np.nan]))
+    npt.assert_array_equal(flags.data, [9, 9])
+
+
 def test_percentile_range_err():
     """Break the function in as many expected ways as possible."""
     with pytest.raises(TypeError, match=r"'NoneType' and 'int'"):
