@@ -2485,3 +2485,20 @@ def test_syntax_names():
 def test_syntax_error():
     with pytest.raises(ValueError, match=r"lentype must be .*"):
         qartod.syntax_test(np.array(HEX_BASE), nchar=74, lentype="character")
+
+
+def test_spike_and_pressure_short_list_inputs():
+    npt.assert_array_equal(qartod.spike_test([], 1, 2), np.array([], dtype="uint8"))
+    npt.assert_array_equal(
+        qartod.spike_test([], 1, 2, method="differential"),
+        np.array([], dtype="uint8"),
+    )
+    npt.assert_array_equal(
+        qartod.spike_test([1.0], 1, 2),
+        np.array([qartod.QartodFlags.UNKNOWN], dtype="uint8"),
+    )
+    npt.assert_array_equal(qartod.pressure_test([], "down"), np.array([], dtype="uint8"))
+    npt.assert_array_equal(
+        qartod.pressure_test([1.0], "down"),
+        np.array([qartod.QartodFlags.SUSPECT], dtype="uint8"),
+    )

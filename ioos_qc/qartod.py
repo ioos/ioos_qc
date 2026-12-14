@@ -523,8 +523,9 @@ def percentile_range_test(
     padding specified.
 
     """
+    inp = np.ma.asarray(inp, dtype=float)
     original_shape = inp.shape
-    inp = np.ma.asarray(inp, dtype=float).flatten()
+    inp = inp.flatten()
     flag_arr = np.ma.ones(inp.size, dtype="uint8")
 
     inp.mask = np.isnan(inp.data)
@@ -1024,8 +1025,9 @@ def spike_test(
             flag_arr[diff > fail_threshold] = QartodFlags.FAIL
 
     # test is undefined for first and last values
-    flag_arr[0] = QartodFlags.UNKNOWN
-    flag_arr[-1] = QartodFlags.UNKNOWN
+    if inp.size > 0:
+        flag_arr[0] = QartodFlags.UNKNOWN
+        flag_arr[-1] = QartodFlags.UNKNOWN
 
     # Check if the original data was masked
     for i in range(inp.size):
@@ -1405,8 +1407,9 @@ def pressure_test(
     [3 3 3 1 9 1 1 3 1]
 
     """
+    inp = np.ma.asarray(inp, dtype=float)
     original_shape = inp.shape
-    inp = np.ma.asarray(inp, dtype=float).flatten()
+    inp = inp.flatten()
     flag_arr = np.ma.ones(inp.size, dtype="uint8")
 
     inp.mask = np.isnan(inp.data)
@@ -1426,7 +1429,8 @@ def pressure_test(
         msg = f"Missing or unclear definition for `direction`: {direction}.\nShould be 'down' or 'up'."
         raise ValueError(msg)
     #   Reassign first point
-    flag_arr[0] = flag_arr[1]
+    if inp.size > 1:
+        flag_arr[0] = flag_arr[1]
 
     if assess_floating:
         #   When a flag is triggered as suspect, set a condition for a tougher breakout padding value.
