@@ -438,7 +438,7 @@ def gross_range_test(
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        inp = np.ma.masked_invalid(np.array(inp).astype(np.float64))
+        inp = np.ma.masked_invalid(np.ma.array(inp, dtype=np.float64).filled(np.nan))
 
     # Save original shape
     original_shape = inp.shape
@@ -885,10 +885,10 @@ def climatology_test(
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        inp = np.ma.masked_invalid(np.array(inp).astype(np.float64))
+        inp = np.ma.masked_invalid(np.ma.array(inp, dtype=np.float64).filled(np.nan))
         if zinp is None:
             zinp = np.full(inp.shape, np.nan)
-        zinp = np.ma.masked_invalid(np.array(zinp).astype(np.float64))
+        zinp = np.ma.masked_invalid(np.ma.array(zinp, dtype=np.float64).filled(np.nan))
 
     original_shape = inp.shape
     inp = inp.flatten()
@@ -976,7 +976,7 @@ def spike_test(
     """
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        inp = np.ma.masked_invalid(np.array(inp).astype(np.float64))
+        inp = np.ma.masked_invalid(np.ma.array(inp, dtype=np.float64).filled(np.nan))
 
     # Save original shape
     original_shape = inp.shape
@@ -1087,7 +1087,7 @@ def rate_of_change_test(
     """
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        inp = np.ma.masked_invalid(np.array(inp).astype(np.float64))
+        inp = np.ma.masked_invalid(np.ma.array(inp, dtype=np.float64).filled(np.nan))
 
     # Save original shape
     original_shape = inp.shape
@@ -1161,7 +1161,7 @@ def flat_line_test(
     # input as numpy arr
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        inp = np.ma.masked_invalid(np.array(inp).astype(np.float64))
+        inp = np.ma.masked_invalid(np.ma.array(inp, dtype=np.float64).filled(np.nan))
 
     # Save original shape
     original_shape = inp.shape
@@ -1291,7 +1291,7 @@ def attenuated_signal_test(  # noqa: PLR0913, PLR0917
     tinp = mapdates(tinp)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        inp = np.ma.masked_invalid(np.array(inp).astype(np.float64))
+        inp = np.ma.masked_invalid(np.ma.array(inp, dtype=np.float64).filled(np.nan))
 
     # Save original shape
     original_shape = inp.shape
@@ -1512,8 +1512,8 @@ def density_inversion_test(
     """
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        inp = np.ma.masked_invalid(np.array(inp).astype(np.float64))
-        zinp = np.ma.masked_invalid(np.array(zinp).astype(np.float64))
+        inp = np.ma.masked_invalid(np.ma.array(inp, dtype=np.float64).filled(np.nan))
+        zinp = np.ma.masked_invalid(np.ma.array(zinp, dtype=np.float64).filled(np.nan))
 
     # Make sure both inputs are the same size.
     if inp.shape != zinp.shape:

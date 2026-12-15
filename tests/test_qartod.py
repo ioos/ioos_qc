@@ -2485,3 +2485,27 @@ def test_syntax_names():
 def test_syntax_error():
     with pytest.raises(ValueError, match=r"lentype must be .*"):
         qartod.syntax_test(np.array(HEX_BASE), nchar=74, lentype="character")
+
+
+@pytest.mark.parametrize(
+    "run",
+    [
+        lambda x, *_: qartod.gross_range_test(x, fail_span=(0, 10)),
+        lambda x, *_: qartod.spike_test(x, suspect_threshold=2, fail_threshold=5),
+        lambda x, t, _: qartod.rate_of_change_test(x, t, threshold=0.01),
+        lambda x, t, _: qartod.flat_line_test(x, t, suspect_threshold=3600, fail_threshold=7200, tolerance=0.1),
+        lambda x, t, _: qartod.attenuated_signal_test(x, t, suspect_threshold=0.5, fail_threshold=0.1, check_type="range"),
+        lambda x, t, z: qartod.climatology_test([{"tspan": (1, 12), "period": "month", "vspan": (0, 10)}], x, t, z),
+        lambda x, _, z: qartod.density_inversion_test(x, z, suspect_threshold=-0.01),
+    ],
+    ids=["gross_range", "spike", "rate_of_change", "flat_line", "attenuated", "climatology", "density_inversion"],
+)
+def test_masked_input_is_missing(run):
+    inp = np.ma.masked_values([1.0, 2.0, -9999.0, 4.0, 5.0], -9999.0)
+    tinp = np.arange("2020-01-01T00", "2020-01-01T05", dtype="datetime64[h]")
+    zinp = np.arange(5.0)
+
+    flags = run(inp, tinp, zinp)
+
+    assert flags[2] == qartod.QartodFlags.MISSING
+    npt.assert_array_equal(flags, run(inp.filled(np.nan), tinp, zinp))
