@@ -1101,7 +1101,7 @@ def rate_of_change_test(
 
     tinp = mapdates(tinp).flatten()
     roc[1:] = np.abs(
-        np.diff(inp) / np.diff(tinp).astype("timedelta64[s]").astype(float),
+        np.diff(inp) / (np.diff(tinp) / np.timedelta64(1, "s")),
     )
 
     with np.errstate(invalid="ignore"):
@@ -1179,7 +1179,7 @@ def flat_line_test(
     tinp = mapdates(tinp).flatten()
 
     # The thresholds are in seconds so we round make sure the interval is also in seconds
-    time_interval = np.median(np.diff(tinp)).astype("timedelta64[s]").astype(float)
+    time_interval = np.median(np.diff(tinp)) / np.timedelta64(1, "s")
 
     def rolling_window(a, window):
         """https://rigtorp.se/2011/01/01/rolling-statistics-numpy.html."""
@@ -1303,7 +1303,7 @@ def attenuated_signal_test(  # noqa: PLR0913, PLR0917
         if min_obs is not None:
             min_periods = min_obs
         elif min_period is not None:
-            time_interval = np.median(np.diff(tinp)).astype("timedelta64[s]").astype(float)
+            time_interval = np.median(np.diff(tinp)) / np.timedelta64(1, "s")
             min_periods = (min_period / time_interval).astype(int)
         else:
             min_periods = None

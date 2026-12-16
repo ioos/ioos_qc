@@ -2485,3 +2485,38 @@ def test_syntax_names():
 def test_syntax_error():
     with pytest.raises(ValueError, match=r"lentype must be .*"):
         qartod.syntax_test(np.array(HEX_BASE), nchar=74, lentype="character")
+
+
+def test_subsecond_sampling_in_time_based_tests():
+    tinp = np.array(
+        [
+            "2024-01-01T00:00:00.000",
+            "2024-01-01T00:00:00.500",
+            "2024-01-01T00:00:01.000",
+            "2024-01-01T00:00:01.500",
+        ],
+        dtype="datetime64[ms]",
+    )
+    # 0.5 s step, value step 1.0 -> rate = 2.0 / s
+    roc_flags = qartod.rate_of_change_test(np.array([0.0, 1.0, 2.0, 3.0]), tinp, threshold=2.5)
+    npt.assert_array_equal(roc_flags, np.array([1, 1, 1, 1], dtype="uint8"))
+
+    # 0.5 s step, 4 identical values -> 2.0 s flat line
+    fl_flags = qartod.flat_line_test(
+        np.array([5.0, 5.0, 5.0, 5.0]),
+        tinp,
+        suspect_threshold=1.0,
+        fail_threshold=1.5,
+        tolerance=0.01,
+    )
+    assert fl_flags[-1] == qartod.QartodFlags.FAIL
+
+    # 0.5 s step, attenuated signal should not divide by zero
+    att_flags = qartod.attenuated_signal_test(
+        np.array([1.0, 1.0, 1.0, 1.0]),
+        tinp,
+        suspect_threshold=0.5,
+        fail_threshold=0.1,
+        check_type="range",
+    )
+    assert att_flags[-1] == qartod.QartodFlags.FAIL
