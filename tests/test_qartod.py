@@ -2107,6 +2107,25 @@ def test_pressure_errors():
         qartod.pressure_test(np.array([1]), direction=3)
 
 
+@pytest.mark.parametrize(
+    ("data", "expected"),
+    [
+        ([1.0, 2.0, 3.0], [1, 1, 1]),
+        ([], []),
+        ([1.0], [2]),
+        ([np.nan], [9]),
+    ],
+)
+def test_pressure_list_and_short_inputs(data, expected):
+    npt.assert_array_equal(qartod.pressure_test(data, "down"), expected)
+    npt.assert_array_equal(qartod.pressure_test(np.array(data), "down"), expected)
+
+
+@pytest.mark.parametrize("method", ["average", "differential"])
+def test_spike_empty_input(method):
+    npt.assert_array_equal(qartod.spike_test([], 1.0, 2.0, method=method), [])
+
+
 def test_pressure_names():
     assert qartod.pressure_test.long_name == "Pressure Test Quality Flag"
     assert qartod.pressure_test.standard_name == "pressure_test_quality_flag"
