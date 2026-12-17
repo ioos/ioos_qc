@@ -1148,9 +1148,7 @@ def multi_variate_test(
         raise ValueError(msg)
 
     flags = np.ma.array(np.full(primary.shape, QartodFlags.UNKNOWN, dtype="uint8"))
-    suspect = (np.abs(np.ma.diff(primary)) > threshold) & (
-        np.abs(np.ma.diff(other)) < secondary_threshold
-    )
+    suspect = (np.abs(np.ma.diff(primary)) > threshold) & (np.abs(np.ma.diff(other)) < secondary_threshold)
     flags[1:][suspect.filled(fill_value=False)] = QartodFlags.SUSPECT
     flags[np.ma.getmaskarray(primary)] = QartodFlags.MISSING
     return flags
