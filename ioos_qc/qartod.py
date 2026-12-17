@@ -1119,6 +1119,44 @@ def rate_of_change_test(
 
 
 @add_flag_metadata(
+    standard_name="multi_variate_test_quality_flag",
+    long_name="Multi-Variate Test Quality Flag",
+)
+def multi_variate_test(
+    inp: Sequence[Real],
+    secondary: Sequence[Real],
+    threshold: float,
+    secondary_threshold: float,
+) -> np.ma.MaskedArray:
+    """Compare paired absolute steps (QARTOD Temperature and Salinity, test 9).
+
+    Supply aligned one-dimensional series and nonnegative thresholds in
+    each variable's units (e.g. N_DEV times its reference standard deviation).
+    A primary step above its threshold without a corresponding secondary step
+    is SUSPECT. Following the manual's strict inequalities, equal steps do
+    not trigger the test. This suggested test defines no PASS or FAIL flag.
+    Other observations are UNKNOWN, except missing primary values (MISSING).
+    """
+    primary = np.ma.masked_invalid(np.ma.asarray(inp, dtype=float))
+    other = np.ma.masked_invalid(np.ma.asarray(secondary, dtype=float))
+    if primary.ndim != 1 or primary.shape != other.shape:
+        msg = "Expected two aligned one-dimensional series"
+        raise ValueError(msg)
+    limits = np.asarray([threshold, secondary_threshold], dtype=float)
+    if not np.isfinite(limits).all() or (limits < 0).any():
+        msg = "Thresholds must be finite and nonnegative"
+        raise ValueError(msg)
+
+    flags = np.ma.array(np.full(primary.shape, QartodFlags.UNKNOWN, dtype="uint8"))
+    suspect = (np.abs(np.ma.diff(primary)) > threshold) & (
+        np.abs(np.ma.diff(other)) < secondary_threshold
+    )
+    flags[1:][suspect.filled(fill_value=False)] = QartodFlags.SUSPECT
+    flags[np.ma.getmaskarray(primary)] = QartodFlags.MISSING
+    return flags
+
+
+@add_flag_metadata(
     standard_name="flat_line_test_quality_flag",
     long_name="Flat Line Test Quality Flag",
 )
