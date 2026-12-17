@@ -2485,3 +2485,29 @@ def test_syntax_names():
 def test_syntax_error():
     with pytest.raises(ValueError, match=r"lentype must be .*"):
         qartod.syntax_test(np.array(HEX_BASE), nchar=74, lentype="character")
+
+
+def test_multi_variate_paired_steps():
+    """Check both directions, simultaneous changes and exact thresholds."""
+    flags = qartod.multi_variate_test([0, 5, 0, 5, 8, 12], [0, 1, 0, -4, -4, -2], 3, 2)
+    npt.assert_array_equal(flags, [2, 3, 3, 2, 2, 2])
+
+
+def test_multi_variate_gaps():
+    """Never compare across a gap in either series."""
+    primary = np.ma.array([0, 5, 0, 5, 0, 5], mask=[0, 1, 0, 0, 0, 0])
+    flags = qartod.multi_variate_test(primary, [0, 0, 0, np.nan, 0, 0], 3, 2)
+    npt.assert_array_equal(flags, [2, 9, 2, 2, 2, 3])
+
+
+@pytest.mark.parametrize("values", [[], [1]])
+def test_multi_variate_short_series(values):
+    npt.assert_array_equal(qartod.multi_variate_test(values, values, 1, 1), [2] * len(values))
+
+
+def test_multi_variate_validation():
+    with pytest.raises(ValueError, match="aligned"):
+        qartod.multi_variate_test([1], [], 1, 1)
+    for limit in [-1, np.nan, np.inf]:
+        with pytest.raises(ValueError, match="finite"):
+            qartod.multi_variate_test([1], [1], limit, 1)
