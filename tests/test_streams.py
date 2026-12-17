@@ -203,6 +203,46 @@ class NumpyStreamTest(unittest.TestCase):
         )
 
 
+class NumpyStreamWindowTest(unittest.TestCase):
+    def test_window_subset(self):
+        config = Config("""
+            window:
+                starting: 2020-01-11T00:00:00
+                ending: 2020-01-21T00:00:00
+            streams:
+                variable1:
+                    qartod:
+                        gross_range_test:
+                            suspect_span: [20, 30]
+                            fail_span: [10, 40]
+        """)
+        rows = 50
+        tinp = pd.date_range(start="01/01/2020", periods=rows, freq="D").to_numpy()
+        zinp = np.full(rows, 2.0)
+        lat = np.full(rows, 36.1)
+        lon = np.full(rows, -76.5)
+        inp = np.arange(0, rows)
+
+        ns = NumpyStream(inp, tinp, zinp, lat, lon)
+        raw_results = list(ns.run(config))
+
+        assert len(raw_results) == 1
+        npt.assert_array_equal(raw_results[0].data, np.arange(10, 20))
+        assert raw_results[0].subset_indexes.sum() == 10
+
+        results = collect_results(raw_results, how="dict")
+        npt.assert_array_equal(
+            results["variable1"]["qartod"]["gross_range_test"],
+            np.array([2] * 10 + [3] * 10 + [2] * 30),
+        )
+
+        collected = collect_results(raw_results, how="list")
+        assert len(collected) == 1
+        assert collected[0].data.mask[:10].all()
+        npt.assert_array_equal(collected[0].data[10:20], np.arange(10, 20))
+        assert collected[0].data.mask[20:].all()
+
+
 class NetcdfStreamTest(unittest.TestCase):
     def setUp(self):
         config = """

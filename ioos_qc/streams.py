@@ -272,11 +272,13 @@ class NumpyStream:
                     )
                     continue
 
-                # Slicing with [True] changes the shape of an array so always re-shape. That
-                # will happen when the input array is of size 1. Corner case but still need to
-                # handle it here.
+                # Boolean indexing always returns a 1D array, so restore the
+                # original shape when the whole input was selected (e.g. for
+                # single-element inputs). A partial window keeps the subset.
                 original_shape = runinput.shape
-                data_input = runinput[subset_indexes].reshape(original_shape)
+                data_input = runinput[subset_indexes]
+                if data_input.size == runinput.size:
+                    data_input = data_input.reshape(original_shape)
 
                 # This evaluates the generator test results
                 run_result = list(
