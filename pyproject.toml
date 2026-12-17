@@ -10,6 +10,7 @@ license = { file = "LICENSE.txt" }
 maintainers = [
   { name = "Filipe Fernandes", email = "ocefpaf+ioos_qc@gmail.com" },
   { name = "Kyle Wilcox", email = "kyle@axds.co" },
+  { name = "Aaron Mau", email = "aaronmau40+ioos_qc@gmail.com" },
 ]
 requires-python = ">=3.11"
 classifiers = [
