@@ -65,6 +65,14 @@ class Call:
     context: Context = field(default_factory=Context)
     attrs: dict = field(default_factory=dict)
 
+    def __post_init__(self):
+        if self.is_aggregate:
+            warnings.warn(
+                "Config-based 'aggregate' is not implemented; use PandasStore.compute_aggregate() or qartod.aggregate() on collected results instead.",
+                UserWarning,
+                stacklevel=2,
+            )
+
     @property
     def window(self):
         return self.context.window
