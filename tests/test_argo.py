@@ -247,3 +247,12 @@ class ArgoDuplicateTimeTest:
         assert flags[1] == 9
         assert all(flags[2:4] == 1)
         assert type(flags == np.ma.core.MaskedArray)
+
+
+def test_speed_test_subsecond_intervals():
+    tinp = np.datetime64("2015-01-01") + np.arange(3) * np.timedelta64(500, "ms")
+    lat = np.array([0.0, 0.0, 0.0])
+    lon = np.array([0.0, 0.0001, 0.0002])  # ~11.1 m per 0.5 s => ~22.2 m/s
+    flags = argo.speed_test(lon, lat, tinp, suspect_threshold=20.0, fail_threshold=30.0)
+    assert flags[0] == argo.QartodFlags.UNKNOWN
+    assert np.all(flags[1:] == argo.QartodFlags.SUSPECT)

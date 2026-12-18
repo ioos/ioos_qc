@@ -2485,3 +2485,28 @@ def test_syntax_names():
 def test_syntax_error():
     with pytest.raises(ValueError, match=r"lentype must be .*"):
         qartod.syntax_test(np.array(HEX_BASE), nchar=74, lentype="character")
+
+
+def test_subsecond_and_fractional_time_intervals():
+    # 1.5 s sampling, true rate 0.9 units/s < threshold 1.0 units/s
+    t_frac = np.datetime64("2015-01-01") + np.arange(10) * np.timedelta64(1500, "ms")
+    x_frac = 0.9 * 1.5 * np.arange(10)
+    roc_flags = qartod.rate_of_change_test(x_frac, t_frac, threshold=1.0)
+    assert np.all(roc_flags == qartod.QartodFlags.GOOD)
+
+    # 0.5 s sampling for flat_line_test and attenuated_signal_test
+    t_sub = np.datetime64("2015-01-01") + np.arange(22) * np.timedelta64(500, "ms")
+    x_flat = np.r_[np.arange(12, dtype=float), np.full(10, 3.0)]
+    flat_flags = qartod.flat_line_test(x_flat, t_sub, 2, 4, 0.01)
+    assert np.all(flat_flags[-2:] == qartod.QartodFlags.FAIL)
+
+    x_atten = np.arange(22, dtype=float)
+    atten_flags = qartod.attenuated_signal_test(
+        x_atten,
+        t_sub,
+        suspect_threshold=0.5,
+        fail_threshold=0.1,
+        test_period=4,
+        min_period=3,
+    )
+    assert np.all(atten_flags[5:] == qartod.QartodFlags.GOOD)
