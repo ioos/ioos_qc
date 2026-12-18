@@ -523,13 +523,19 @@ def percentile_range_test(
     padding specified.
 
     """
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        inp = np.ma.masked_invalid(np.asarray(inp, dtype=float))
+
     original_shape = inp.shape
-    inp = np.ma.asarray(inp, dtype=float).flatten()
+    inp = inp.flatten()
     flag_arr = np.ma.ones(inp.size, dtype="uint8")
 
-    inp.mask = np.isnan(inp.data)
     flag_arr[inp.mask] = QartodFlags.MISSING
     valid = ~inp.mask
+
+    if not valid.any():
+        return flag_arr.reshape(original_shape)
 
     low, hi = np.percentile(inp.data[valid], [low_percentile, hi_percentile])
     bound_low = low - pad
