@@ -540,3 +540,42 @@ class PandasStreamManyContextTest(unittest.TestCase):
             var2_gr.results[28:50],
             np.full((22,), 4),
         )
+
+
+def test_numpy_stream_partial_time_window():
+    tinp = np.array(
+        [
+            "2024-01-01T00:00:00",
+            "2024-01-01T01:00:00",
+            "2024-01-01T02:00:00",
+            "2024-01-01T03:00:00",
+        ],
+        dtype="datetime64[s]",
+    )
+    inp = np.array([1.0, 2.0, 3.0, 4.0])
+    config = Config(
+        {
+            "contexts": [
+                {
+                    "window": {
+                        "starting": np.datetime64("2024-01-01T01:00:00"),
+                        "ending": np.datetime64("2024-01-01T03:00:00"),
+                    },
+                    "streams": {
+                        "var1": {
+                            "qartod": {
+                                "gross_range_test": {
+                                    "suspect_span": [0.0, 10.0],
+                                    "fail_span": [-1.0, 11.0],
+                                },
+                            },
+                        },
+                    },
+                },
+            ],
+        },
+    )
+    ns = NumpyStream(inp, time=tinp)
+    results = list(ns.run(config))
+    assert len(results) == 1
+    npt.assert_array_equal(results[0].results[0].results, np.array([1, 1], dtype="uint8"))

@@ -272,11 +272,7 @@ class NumpyStream:
                     )
                     continue
 
-                # Slicing with [True] changes the shape of an array so always re-shape. That
-                # will happen when the input array is of size 1. Corner case but still need to
-                # handle it here.
-                original_shape = runinput.shape
-                data_input = runinput[subset_indexes].reshape(original_shape)
+                data_input = runinput[subset_indexes]
 
                 # This evaluates the generator test results
                 run_result = list(
