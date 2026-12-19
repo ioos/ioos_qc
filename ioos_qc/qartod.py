@@ -130,8 +130,9 @@ def location_test(
     are flagged as SUSPECT. If this range is specified, it defaults to the
     'haversine' algorithm for quick distance estimates.
 
-    Missing data are flagged as MISSING. All other points are flagged as
-    PASS.
+    If both coordinates are missing or masked, the point is flagged as MISSING.
+    If only one coordinate is missing or masked, the point is flagged as FAIL.
+    All other points are flagged as PASS.
 
     Note that this test returns flags based on both latitude and longitude
     but does not flag the individual streams.
@@ -157,8 +158,8 @@ def location_test(
         A masked array of flag values equal in size to that of the input.
 
     """
-    lon = np.ma.masked_invalid(np.array(lon).astype(np.float64))
-    lat = np.ma.masked_invalid(np.array(lat).astype(np.float64))
+    lon = np.ma.masked_invalid(np.ma.asarray(lon, dtype=np.float64))
+    lat = np.ma.masked_invalid(np.ma.asarray(lat, dtype=np.float64))
 
     if lon.shape != lat.shape:
         msg = f"Longitude ({lon.shape}) and latitude ({lat.shape}) are different sizes."
@@ -291,8 +292,8 @@ def location_bounds_test(
     Given vectors of longitude and latitude of equal size, this test will flag inside
     (flag_area = "inside") or outside (flag_area = "outside") of a designated area (shape).
 
-    Items found to violate this rule are flagged as FAIL. If NaNs are found in either
-    the longitude or latitude, the point is flagged as MISSING. Otherwise, the point is
+    Items found to violate this rule are flagged as FAIL. If either coordinate
+    is masked or non-finite, the point is flagged as MISSING. Otherwise, the point is
     flagged as PASS.
 
     Points that fall exactly on a shape's border are considered "outside" the shape, unless
@@ -362,8 +363,8 @@ def location_bounds_test(
             )
 
     #   Turn the other inputs into numpy arrays
-    lon = np.ma.masked_invalid(np.array(lon).astype(np.float64))
-    lat = np.ma.masked_invalid(np.array(lat).astype(np.float64))
+    lon = np.ma.masked_invalid(np.ma.asarray(lon, dtype=np.float64))
+    lat = np.ma.masked_invalid(np.ma.asarray(lat, dtype=np.float64))
     if lon.shape != lat.shape:
         msg = f"Longitude ({lon.shape}) and latitude ({lat.shape}) are different sizes."
         raise ValueError(msg)
@@ -374,9 +375,8 @@ def location_bounds_test(
     flag_arr = np.ma.ones(lon.size, dtype="uint8")
 
     #   Define the valid points for using the test on
-    nan_mask = np.isnan(lon) | np.isnan(lat)
-    flag_arr[nan_mask] = QartodFlags.MISSING
-    valid = ~nan_mask
+    missing = np.ma.getmaskarray(lon) | np.ma.getmaskarray(lat)
+    flag_arr[missing] = QartodFlags.MISSING
 
     #   Demarcate what is inside the shape and what is not
     inside = shapely.contains_xy(shape, lon, lat)
@@ -388,7 +388,7 @@ def location_bounds_test(
     else:
         err = f"Unknown setting for 'flag_area': {flag_area}"
         raise ValueError(err)
-    flag_arr[bad_pts & valid] = QartodFlags.FAIL
+    flag_arr[bad_pts & ~missing] = QartodFlags.FAIL
     return flag_arr
 
 

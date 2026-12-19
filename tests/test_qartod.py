@@ -52,6 +52,12 @@ class QartodLocationTest(unittest.TestCase):
             np.ma.array([4, 1, 4]),
         )
 
+    def test_masked_coordinates(self):
+        lon = np.ma.array([10, 10, 10, 10], mask=[False, True, False, True])
+        lat = np.ma.array([20, 20, 20, 20], mask=[False, False, True, True])
+
+        npt.assert_array_equal(qartod.location_test(lon, lat), [1, 4, 4, 9])
+
     def test_single_location_none(self):
         # Masked/None/NaN values return "UNKNOWN"
         lon = [None]
@@ -184,6 +190,15 @@ shape_coords = ((-78.696116, 24.562267), (-77.844899, 23.543749), (-77.506013, 2
 def test_location_bound(lat, lon, shape, flag_area, expected_flags):
     flags = qartod.location_bounds_test(lon=lon, lat=lat, shape=shape, flag_area=flag_area)
     assert flags.data.tolist() == expected_flags
+
+
+@pytest.mark.parametrize(("flag_area", "expected"), [("outside", [1, 9, 9, 9]), ("inside", [4, 9, 9, 9])])
+def test_location_bound_missing_coordinates(flag_area, expected):
+    lon = np.ma.array([10, 10, 50, 10], mask=[False, True, False, False])
+    lat = np.ma.array([20, 20, 20, np.nan], mask=[False, False, True, False])
+
+    flags = qartod.location_bounds_test(lon, lat, shape=[0, 0, 30, 30], flag_area=flag_area)
+    npt.assert_array_equal(flags, expected)
 
 
 def test_location_bound_default():
