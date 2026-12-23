@@ -283,3 +283,7 @@ class ContextListConfigLoadTest(unittest.TestCase):
             assert len(calls) == 2
             for c in calls:
                 assert c in self.calls
+
+    def test_aggregate_warns(self):
+        with self.assertWarnsRegex(UserWarning, "not implemented"):
+            Config({"temp": {"qartod": {"aggregate": {}}}})

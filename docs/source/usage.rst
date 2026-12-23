@@ -536,6 +536,14 @@ Collects all results and stores them as columns in a DataFrame.
     results_store = pd.concat([df, results_store], axis=1)
 
 
+.. note::
+
+    Config-based ``aggregate`` entries are not implemented in ``ioos_qc`` 2.x+.
+    To aggregate results, call ``store.compute_aggregate(name='rollup_qc')`` after
+    running the stream, or pass a subset of ``store.collected_results`` directly to
+    ``ioos_qc.qartod.aggregate()``.
+
+
 CFNetCDFStore
 ~~~~~~~~~~~~~
 
