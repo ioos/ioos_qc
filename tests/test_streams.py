@@ -80,6 +80,50 @@ class PandasStreamTest(unittest.TestCase):
             np.array([3, 4, 4, 4, 4, 4, 4, 4, 4, 4]),
         )
 
+    def test_run_any_index(self):
+        # The flags have to follow the rows, whatever the index labels are
+        df = self.df.iloc[::-1]
+        rows = len(df)
+        # Leaves out variable1 < 5 and variable1 >= 35
+        self.config = Config(
+            {
+                "window": {"starting": "2020-01-06", "ending": "2020-02-05"},
+                "streams": {
+                    "variable1": {
+                        "qartod": {
+                            "gross_range_test": {
+                                "suspect_span": [20, 30],
+                                "fail_span": [10, 40],
+                            },
+                        },
+                    },
+                },
+            },
+        )
+        values = df["variable1"].to_numpy()
+        expected = np.select(
+            [(values < 5) | (values >= 35), values < 10, values < 20, values <= 30],
+            [2, 4, 3, 1],
+            default=3,
+        )
+
+        for name, index in {
+            "reversed": df.index,
+            "not starting at 0": range(100, 100 + rows),
+            "duplicates": np.arange(rows) % 7,
+            "strings": [f"row{i}" for i in range(rows)],
+            "dates": df["time"].to_numpy(),
+        }.items():
+            with self.subTest(name):
+                results = collect_results(
+                    PandasStream(df.set_axis(index, axis=0)).run(self.config),
+                    how="dict",
+                )
+                npt.assert_array_equal(
+                    results["variable1"]["qartod"]["gross_range_test"],
+                    expected,
+                )
+
 
 class NumpyStreamTestLightConfig(unittest.TestCase):
     def setUp(self):
