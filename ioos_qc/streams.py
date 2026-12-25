@@ -90,7 +90,11 @@ class PandasStream:
                     )
                     continue
                 stream_ids.append(call.stream_id)
-            subset = self.df.loc[:, list(set(stream_ids + self.axis_columns))]
+
+            # This is a boolean array of what was subset and tested based on
+            # the initial data feed. It is by row position, as the index of the
+            # dataframe can have any labels.
+            subset_indexes = np.ones(len(self.df), dtype=bool)
 
             if context.region:
                 # TODO: does nothing right now
@@ -102,25 +106,15 @@ class PandasStream:
             if context.window.starting is not None or context.window.ending is not None:
                 if self.time_column in self.axis_columns:
                     if context.window.starting:
-                        subset = subset.loc[
-                            subset[self.time_column] >= context.window.starting,
-                            :,
-                        ]
+                        subset_indexes &= (self.time() >= context.window.starting).to_numpy()
                     if context.window.ending:
-                        subset = subset.loc[
-                            subset[self.time_column] < context.window.ending,
-                            :,
-                        ]
+                        subset_indexes &= (self.time() < context.window.ending).to_numpy()
                 else:
                     L.warning(
                         f"Skipping window subset, {self.time_column} not in columns",
                     )
 
-            # This is a boolean array of what was subset and tested based on
-            # the initial data feed. Take the index of the subset and set
-            # those to true.
-            subset_indexes = pd.Series(0, index=self.df.index, dtype="bool")
-            subset_indexes.iloc[subset.index] = True
+            subset = self.df.loc[subset_indexes, list(set(stream_ids + self.axis_columns))]
 
             # The source is subset, now the resulting rows need to be tested
             # Put together the static inputs that were subset for this config
@@ -155,7 +149,7 @@ class PandasStream:
                 yield ContextResult(
                     results=run_result,
                     stream_id=call.stream_id,
-                    subset_indexes=subset_indexes.to_numpy(),
+                    subset_indexes=subset_indexes,
                     data=data_input.to_numpy(),
                     tinp=subset_kwargs.get(
                         "tinp",
